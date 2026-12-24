@@ -49,4 +49,4 @@ topics:
 
 # Free Gemini models, tried in order. If Google retires one, swap in a current one from
 # https://aistudio.google.com/docs/pricing
-gemini_models: [gemini-3.8-flash, gemini-3.6-flash, gemini-3.5-flash-lite]
+gemini_models: [gemini-3.6-flash, gemini-3.8-flash, gemini-3.5-flash-lite]

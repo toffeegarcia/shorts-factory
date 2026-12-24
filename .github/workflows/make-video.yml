@@ -50,5 +50,6 @@ jobs:
           gh release upload videos "out/$id.mp4"
           git config user.name "video-bot" && git config user.email "video-bot@users.noreply.github.com"
           git add videos && git commit -qm "New video $id" && git pull -q --rebase && git push -q
-          gh label create video-review --color FFC832 --force
-          gh issue create --title "$(cat out/title.txt)" --body-file out/issue.md --label video-review --assignee "$GITHUB_REPOSITORY_OWNER"
+          # The API creates the label by itself if it is missing
+          gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$(cat out/title.txt)" -F body=@out/issue.md \
+            -f "labels[]=video-review" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --jq .html_url
