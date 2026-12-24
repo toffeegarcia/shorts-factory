@@ -6,5 +6,6 @@
   "source_url": "https://techcrunch.com/2026/12/23/cloudflare-reports-3000-jump-in-cyberattack-response-calls-in-december-as-ai-hacking-takes-off/",
   "seconds": 45.7,
   "status": "approved",
-  "approved_at": "2026-12-24T05:15:04.831815+00:00"
+  "approved_at": "2026-12-24T05:15:04.831815+00:00",
+  "notify": false
 }
