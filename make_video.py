@@ -79,11 +79,16 @@ def gemini(prompt, schema):
     last = ""
     for model in CFG["gemini_models"]:
         for attempt in range(3):
-            r = requests.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                headers={"x-goog-api-key": key}, timeout=120,
-                json={"contents": [{"role": "user", "parts": [{"text": prompt}]}],
-                      "generationConfig": {"responseMimeType": "application/json", "responseSchema": schema}})
+            print(f"asking {model} (try {attempt + 1})", flush=True)
+            try:
+                r = requests.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                    headers={"x-goog-api-key": key}, timeout=(15, 150),
+                    json={"contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                          "generationConfig": {"responseMimeType": "application/json", "responseSchema": schema}})
+            except requests.RequestException as e:       # too slow or dropped: go to the next model
+                last = f"{model}: {type(e).__name__}"
+                break
             if r.ok:
                 try:
                     parts = r.json()["candidates"][0]["content"]["parts"]
