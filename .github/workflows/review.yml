@@ -2,6 +2,8 @@ name: Handle review
 on:
   issue_comment:
     types: [created]
+  issues:
+    types: [opened]              # the Approve and Reject links in the email
 permissions:
   contents: write
   issues: write
@@ -10,13 +12,21 @@ jobs:
   review:
     # Only the repository owner can approve or reject
     if: >-
-      github.event.comment.user.login == github.repository_owner &&
-      contains(github.event.issue.labels.*.name, 'video-review') &&
-      (startsWith(github.event.comment.body, 'approve') || startsWith(github.event.comment.body, 'reject'))
+      github.actor == github.repository_owner && (
+        (github.event_name == 'issue_comment' &&
+         github.event.comment.user.login == github.repository_owner &&
+         contains(github.event.issue.labels.*.name, 'video-review') &&
+         (startsWith(github.event.comment.body, 'approve') || startsWith(github.event.comment.body, 'reject')))
+        ||
+        (github.event_name == 'issues' &&
+         github.event.issue.user.login == github.repository_owner &&
+         (startsWith(github.event.issue.title, 'approve 2') || startsWith(github.event.issue.title, 'reject 2')))
+      )
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      COMMENT: ${{ github.event.comment.body }}
+      COMMENT: ${{ github.event_name == 'issues' && github.event.issue.title || github.event.comment.body }}
+      FROM_EMAIL: ${{ github.event_name == 'issues' }}
       ISSUE_BODY: ${{ github.event.issue.body }}
       ISSUE: ${{ github.event.issue.number }}
     steps:
@@ -26,4 +36,6 @@ jobs:
           git config user.name "video-bot" && git config user.email "video-bot@users.noreply.github.com"
           git add videos feed.xml
           git diff --cached --quiet || { git commit -qm "Review of issue $ISSUE"; git pull -q --rebase; git push -q; }
-          gh issue close "$ISSUE" --comment "$(cat reply.txt)"
+          while read -r n; do
+            gh issue comment "$n" --body-file reply.txt && gh issue close "$n"
+          done < close.txt

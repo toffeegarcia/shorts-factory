@@ -1,4 +1,4 @@
-"""Handles your approve/reject comment. Approved videos are added to feed.xml, which Zapier watches."""
+"""Handles your approve/reject comment, or the page opened from an email link. Approved videos are added to feed.xml, which Zapier watches."""
 import datetime as dt, email.utils, json, os, re, sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -26,7 +26,11 @@ def write_feed(repo):
 
 def main():
     comment = os.environ["COMMENT"].strip()
-    m = re.search(r"<!-- video-id:(\d{8}-\d{6}) -->", os.environ["ISSUE_BODY"])
+    this_issue = os.environ["ISSUE"]
+    if os.environ.get("FROM_EMAIL") == "true":       # the issue title is "approve <video id>"
+        m = re.fullmatch(r"(?:approve|reject) (\d{8}-\d{6})", comment, re.I)
+    else:
+        m = re.search(r"<!-- video-id:(\d{8}-\d{6}) -->", os.environ["ISSUE_BODY"])
     cmd = re.match(r"(approve|reject)\b\s*:?\s*(.*)", comment, re.I)
     if not m or not cmd:
         sys.exit("Not a review command.")
@@ -46,6 +50,7 @@ def main():
     path.write_text(json.dumps(v, indent=2, ensure_ascii=False))
     write_feed(os.environ["GITHUB_REPOSITORY"])
     (ROOT / "reply.txt").write_text(reply)
+    (ROOT / "close.txt").write_text("\n".join(sorted({this_issue, str(v.get("issue", this_issue))})) + "\n")
 
 if __name__ == "__main__":
     main()

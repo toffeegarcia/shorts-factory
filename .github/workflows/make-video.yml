@@ -51,5 +51,8 @@ jobs:
           git config user.name "video-bot" && git config user.email "video-bot@users.noreply.github.com"
           git add videos && git commit -qm "New video $id" && git pull -q --rebase && git push -q
           # The API creates the label by itself if it is missing
-          gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$(cat out/title.txt)" -F body=@out/issue.md \
-            -f "labels[]=video-review" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --jq .html_url
+          issue=$(gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$(cat out/title.txt)" -F body=@out/issue.md \
+            -f "labels[]=video-review" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --jq .number)
+          # Zapier watches review.xml and emails the approval links
+          python announce.py "$id" "$issue" out/issue.md
+          git add videos review.xml && git commit -qm "Ask for review of $id" && git pull -q --rebase && git push -q
