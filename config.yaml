@@ -1,0 +1,52 @@
+# ---- Edit this file to change what your channel makes ----
+channel_name: "My Channel"     # shown in the description
+language: English
+audience: "curious adults and students who want quick, clear updates"
+words: 125                     # about 50 seconds of narration
+voice: af_heart                # others: am_michael, am_fenrir, af_bella, bf_emma, bm_george
+speed: 1.05
+max_story_age_days: 4
+
+# Which topic runs on which day (Manila time)
+schedule: {mon: ai, tue: it, wed: sports, thu: ai, fri: adventure, sat: sports, sun: discovery}
+
+topics:
+  ai:
+    label: "AI NEWS"
+    tags: [AI, ArtificialIntelligence, Tech]
+    feeds:
+      - https://techcrunch.com/category/artificial-intelligence/feed/
+      - https://www.technologyreview.com/topic/artificial-intelligence/feed
+      - https://www.artificialintelligence-news.com/feed/
+  it:
+    label: "TECH UPDATE"
+    tags: [Technology, IT, CyberSecurity]
+    feeds:
+      - https://feeds.arstechnica.com/arstechnica/technology-lab
+      - https://www.bleepingcomputer.com/feed/
+      - https://feeds.bbci.co.uk/news/technology/rss.xml
+  sports:
+    label: "SPORTS"
+    tags: [Sports, SportsNews]
+    feeds:
+      - https://feeds.bbci.co.uk/sport/rss.xml
+      - https://www.espn.com/espn/rss/news
+      - https://www.theguardian.com/sport/rss
+  adventure:
+    label: "ADVENTURE"
+    tags: [Adventure, Travel, Outdoors]
+    feeds:
+      - https://www.theguardian.com/travel/rss
+      - https://www.atlasobscura.com/feeds/latest
+      - https://www.outsideonline.com/feed/
+  discovery:
+    label: "DISCOVERY"
+    tags: [Science, Space, DidYouKnow]
+    feeds:
+      - https://www.nasa.gov/feed/
+      - https://www.sciencedaily.com/rss/top/science.xml
+      - https://feeds.bbci.co.uk/news/science_and_environment/rss.xml
+
+# Free Gemini models, tried in order. If Google retires one, swap in a current one from
+# https://aistudio.google.com/docs/pricing
+gemini_models: [gemini-3.8-flash, gemini-3.6-flash, gemini-3.5-flash-lite]

@@ -1,0 +1,29 @@
+name: Handle review
+on:
+  issue_comment:
+    types: [created]
+permissions:
+  contents: write
+  issues: write
+concurrency: review
+jobs:
+  review:
+    # Only the repository owner can approve or reject
+    if: >-
+      github.event.comment.user.login == github.repository_owner &&
+      contains(github.event.issue.labels.*.name, 'video-review') &&
+      (startsWith(github.event.comment.body, 'approve') || startsWith(github.event.comment.body, 'reject'))
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      COMMENT: ${{ github.event.comment.body }}
+      ISSUE_BODY: ${{ github.event.issue.body }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 review.py
+      - run: |
+          git config user.name "video-bot" && git config user.email "video-bot@users.noreply.github.com"
+          git add videos feed.xml
+          git diff --cached --quiet || { git commit -qm "Review of issue $ISSUE"; git pull -q --rebase; git push -q; }
+          gh issue close "$ISSUE" --comment "$(cat reply.txt)"
