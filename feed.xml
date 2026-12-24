@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rss version="2.0">
+  <channel>
+    <title>Approved videos</title>
+    <link>https://github.com/toffeegarcia/shorts-factory</link>
+    <description>Ready to upload</description>
+    <item>
+      <title>Cloudflare reports huge jump in AI cyberattacks</title>
+      <link>https://github.com/toffeegarcia/shorts-factory/releases/download/videos/20261224-123959.mp4</link>
+      <guid isPermaLink="false">20261224-123959</guid>
+      <pubDate>Thu, 24 Dec 2026 05:15:04 +0000</pubDate>
+      <description>Cloudflare reports a massive increase in cyberattack response calls as hackers use AI tools. The surge highlights the need for better security on test and development sites.
+
+Source: Cloudflare reports 3,000% jump in cyberattack response calls in December as AI hacking takes off
+https://techcrunch.com/2026/12/23/cloudflare-reports-3000-jump-in-cyberattack-response-calls-in-december-as-ai-hacking-takes-off/
+
+Stock video: https://www.pexels.com (Antoni Shkraba, Jakub Zerdzicki, Tima Miroshnichenko, cottonbro studio)
+Script and narration made with AI, reviewed by Scroll Patrol Official.
+
+#Shorts #AI #ArtificialIntelligence #Tech</description>
+      <enclosure url="https://github.com/toffeegarcia/shorts-factory/releases/download/videos/20261224-123959.mp4" type="video/mp4" length="0" />
+    </item>
+  </channel>
+</rss>
