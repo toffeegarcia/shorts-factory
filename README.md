@@ -24,7 +24,8 @@ GitHub notifies you of each new video. Comment `approve`, `approve: Better title
 ## Changing things
 
 - Topics, feeds, voice, length: `config.yaml`
-- Time of day: the `cron` line in `.github/workflows/make-video.yml` (in UTC; Manila is UTC+8)
+- Time of day: the `cron` lines in `.github/workflows/make-video.yml` (in UTC; Manila is UTC+8). There are several
+  because GitHub's timer can skip; only the first one each day makes a video
 - Music: add a track you have the rights to as `assets/music.mp3`
 
 ## If something breaks

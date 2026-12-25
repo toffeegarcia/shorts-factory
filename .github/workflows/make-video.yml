@@ -1,7 +1,14 @@
 name: Make a video
 on:
   schedule:
-    - cron: "43 22 * * *"        # 6:43 AM Manila time, every day
+    # GitHub's timer can run late or skip, so it gets several chances a day.
+    # The first one that runs makes the video; the rest see it and stop. Manila time in comments.
+    - cron: "13 17 * * *"        # 1:13 AM
+    - cron: "23 19 * * *"        # 3:23 AM
+    - cron: "33 21 * * *"        # 5:33 AM
+    - cron: "43 22 * * *"        # 6:43 AM
+    - cron: "17 1 * * *"         # 9:17 AM
+    - cron: "37 3 * * *"         # 11:37 AM
   workflow_dispatch:
     inputs:
       topic:
@@ -21,29 +28,42 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
+        with: {ref: main}          # always the newest state, even if this run waited in a queue
+      - name: Is today's video already made?
+        id: today
+        run: |
+          day=$(TZ=Asia/Manila date +%Y%m%d)
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && ls videos/"$day"-*.json >/dev/null 2>&1; then
+            echo "Already made today, nothing to do."; echo "done=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v6
+        if: steps.today.outputs.done != 'true'
         with: {python-version: "3.12", cache: pip}
       - name: Install tools
+        if: steps.today.outputs.done != 'true'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           pip install -q -r requirements.txt
       - uses: actions/cache@v4
+        if: steps.today.outputs.done != 'true'
         id: voice
         with: {path: models, key: kokoro-v1.0}
       - name: Download the free voice
-        if: steps.voice.outputs.cache-hit != 'true'
+        if: steps.today.outputs.done != 'true' && steps.voice.outputs.cache-hit != 'true'
         run: |
           mkdir -p models && cd models
           base=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1
           curl -fsSLO $base/kokoro-v1.0.onnx
           curl -fsSLO $base/voices-v1.0.bin
       - name: Make the video
+        if: steps.today.outputs.done != 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           TOPIC: ${{ inputs.topic != 'auto' && inputs.topic || '' }}
         run: python make_video.py
       - name: Save it and ask for your review
+        if: steps.today.outputs.done != 'true'
         run: |
           id=$(cat out/id.txt)
           gh release view videos >/dev/null 2>&1 || gh release create videos --prerelease --title "Video files" --notes "Storage for generated videos."
