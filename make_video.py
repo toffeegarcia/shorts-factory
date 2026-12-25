@@ -110,12 +110,13 @@ SCRIPT_SCHEMA = {"type": "OBJECT", "required": ["title", "description", "scenes"
     "scenes": {"type": "ARRAY", "items": {"type": "OBJECT", "required": ["narration", "footage"],
                                            "properties": {"narration": STR, "footage": STR}}}}}
 
-def choose(stories, past):
+def choose(stories, past, label):
     listing = "\n".join(f"{i}. {'[TRENDING: ' + '; '.join(s['why']) + '] ' if s['why'] else ''}{s['title']} - {s['summary'][:200]}"
                         for i, s in enumerate(stories))
     a = gemini(f"""Pick the ONE story that makes the best short video for {CFG['audience']}.
+Today's topic is {label}: the story must clearly belong to it.
 Stories marked TRENDING are getting attention right now: prefer one of them when it also makes a good video.
-If none does, pick the best of the others. Prefer concrete, surprising and useful. Avoid: tragedies, deaths, crime, gossip, partisan politics,
+If none does, pick the best of the others. Skip shopping deals, how-to-watch guides, betting odds and quizzes. Prefer concrete, surprising and useful. Avoid: tragedies, deaths, crime, gossip, partisan politics,
 medical or investment advice, promotions, live blogs, and anything close to these past videos:
 {chr(10).join(past) or '(none)'}
 
@@ -301,7 +302,7 @@ def main():
         sys.exit("No fresh stories today. Try another topic, or check the feeds in config.yaml.")
     stories = trends.rank(stories, key)
     print(f"{sum(bool(s['why']) for s in stories)} of {len(stories)} stories are trending")
-    story = choose(stories, [p["title"] for p in past[-40:]])
+    story = choose(stories, [p["title"] for p in past[-40:]], topic["label"])
     print("Picked:", story["title"], "|", story["url"], "|", "; ".join(story["why"]) or "not trending, best fit")
     if os.environ.get("PREVIEW") == "true":
         for s in stories[:8]:

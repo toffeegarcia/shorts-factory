@@ -10,6 +10,10 @@ new not now of off on or our out over says say said she he her his so than that 
 were what when where which who why will with would you your after about before first year years day days week today
 best top latest news video watch live vs amid against""".split())
 
+# Holidays and dates are always busy pages, so they say nothing about a story
+SEASONAL = re.compile(r"\b(christmas|xmas|boxing day|new year|easter|halloween|thanksgiving|hanukkah|valentine|ramadan|eid|diwali|"
+                      r"january|february|march|april|may|june|july|august|september|october|november|december)\b", re.I)
+
 def words(text):
     return {re.sub(r"(?:'s|s)$", "", w) for w in re.findall(r"[a-z0-9][a-z0-9'-]+", text.lower().replace("\u2019", "'"))
             if w not in STOP and len(w) > 2}
@@ -36,7 +40,8 @@ def wikipedia_top():
                 if ":" in t or re.match(r"(Main Page|List of|Deaths in|\d+$)", t):
                     continue
                 t = re.sub(r"\s*\(.*?\)$", "", t)
-                if " " in t or len(t) >= 5:
+                # A plain single word ("Artificial") is too vague; names like "ChatGPT" are fine
+                if not SEASONAL.search(t) and (" " in t or re.search(r"[A-Z0-9]", t[1:])) and len(t) >= 4:
                     top.setdefault(t, a["rank"])
             return top
     r.raise_for_status()
