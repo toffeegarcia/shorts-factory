@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import numpy as np, requests, yaml
+import trends
 
 ROOT = Path(__file__).parent
 OUT, VIDEOS = ROOT / "out", ROOT / "videos"
@@ -110,9 +111,11 @@ SCRIPT_SCHEMA = {"type": "OBJECT", "required": ["title", "description", "scenes"
                                            "properties": {"narration": STR, "footage": STR}}}}}
 
 def choose(stories, past):
-    listing = "\n".join(f"{i}. {s['title']} - {s['summary'][:200]}" for i, s in enumerate(stories))
+    listing = "\n".join(f"{i}. {'[TRENDING: ' + '; '.join(s['why']) + '] ' if s['why'] else ''}{s['title']} - {s['summary'][:200]}"
+                        for i, s in enumerate(stories))
     a = gemini(f"""Pick the ONE story that makes the best short video for {CFG['audience']}.
-Prefer concrete, surprising and useful. Avoid: tragedies, deaths, crime, gossip, partisan politics,
+Stories marked TRENDING are getting attention right now: prefer one of them when it also makes a good video.
+If none does, pick the best of the others. Prefer concrete, surprising and useful. Avoid: tragedies, deaths, crime, gossip, partisan politics,
 medical or investment advice, promotions, live blogs, and anything close to these past videos:
 {chr(10).join(past) or '(none)'}
 
@@ -296,8 +299,17 @@ def main():
     stories = find_stories(topic, {p["source_url"] for p in past})
     if not stories:
         sys.exit("No fresh stories today. Try another topic, or check the feeds in config.yaml.")
+    stories = trends.rank(stories, key)
+    print(f"{sum(bool(s['why']) for s in stories)} of {len(stories)} stories are trending")
     story = choose(stories, [p["title"] for p in past[-40:]])
-    source = article_text(story)
+    print("Picked:", story["title"], "|", story["url"], "|", "; ".join(story["why"]) or "not trending, best fit")
+    if os.environ.get("PREVIEW") == "true":
+        for s in stories[:8]:
+            print("   ", s["score"], s["title"][:90], "|", "; ".join(s["why"]))
+        return
+    why = "; ".join(story["why"])
+    # If one site blocks reading, use another site's report of the same story
+    source, story = max(((article_text(s), s) for s in [story, *story["copies"][:2]]), key=lambda x: len(x[0]) > 600)
     if len(source) < 120:
         sys.exit("The chosen story had too little text to write from safely. Run it again.")
     print("Story:", story["title"])
@@ -313,7 +325,7 @@ def main():
         desc += " (" + ", ".join(credits) + ")"
     desc += f"\nScript and narration made with AI, reviewed by {CFG['channel_name']}.\n\n{tags}"
     meta = {"id": vid, "topic": key, "title": clean(script["title"])[:95], "description": clean(desc)[:4900],
-            "source_url": story["url"], "seconds": round(seconds, 1), "status": "waiting"}
+            "source_url": story["url"], "seconds": round(seconds, 1), "why": why, "status": "waiting"}
     (VIDEOS / f"{vid}.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
 
     url = f"https://github.com/{os.environ.get('GITHUB_REPOSITORY', 'you/repo')}/releases/download/videos/{vid}.mp4"
@@ -321,6 +333,8 @@ def main():
     (OUT / "issue.md").write_text(f"""**[Watch the video]({url})** ({seconds:.0f} seconds)
 
 **Check the facts against:** [{story['title']}]({story['url']})
+
+**Trending:** {why or "no, picked as the best fit for today's topic"}
 
 {narration}
 

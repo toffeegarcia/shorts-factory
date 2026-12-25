@@ -18,6 +18,9 @@ topics:
       - https://techcrunch.com/category/artificial-intelligence/feed/
       - https://www.technologyreview.com/topic/artificial-intelligence/feed
       - https://www.artificialintelligence-news.com/feed/
+      - https://arstechnica.com/ai/feed/
+      - https://www.theverge.com/rss/ai-artificial-intelligence/index.xml
+      - https://www.wired.com/feed/tag/ai/latest/rss
   it:
     label: "TECH UPDATE"
     tags: [Technology, IT, CyberSecurity]
@@ -25,18 +28,26 @@ topics:
       - https://feeds.arstechnica.com/arstechnica/technology-lab
       - https://www.bleepingcomputer.com/feed/
       - https://feeds.bbci.co.uk/news/technology/rss.xml
+      - https://techcrunch.com/feed/
+      - https://www.theverge.com/rss/index.xml
+      - https://www.engadget.com/rss.xml
   sports:
     label: "SPORTS"
     tags: [Sports, SportsNews]
     feeds:
       - https://feeds.bbci.co.uk/sport/rss.xml
       - https://www.espn.com/espn/rss/news
+      - https://www.cbssports.com/rss/headlines/
+      - https://www.skysports.com/rss/12040
+      - https://sports.yahoo.com/rss/
   adventure:
     label: "ADVENTURE"
     tags: [Adventure, Travel, Outdoors]
     feeds:
       - https://www.atlasobscura.com/feeds/latest
       - https://www.outsideonline.com/feed/
+      - https://gearjunkie.com/feed
+      - https://explorersweb.com/feed/
   discovery:
     label: "DISCOVERY"
     tags: [Science, Space, DidYouKnow]
@@ -44,6 +55,9 @@ topics:
       - https://www.nasa.gov/feed/
       - https://www.sciencedaily.com/rss/top/science.xml
       - https://feeds.bbci.co.uk/news/science_and_environment/rss.xml
+      - https://www.space.com/feeds/all
+      - https://phys.org/rss-feed/breaking/
+      - https://www.livescience.com/feeds/all
 
 # Free Gemini models, tried in order. If Google retires one, swap in a current one from
 # https://aistudio.google.com/docs/pricing

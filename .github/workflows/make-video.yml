@@ -16,6 +16,10 @@ on:
         type: choice
         options: [auto, ai, it, sports, adventure, discovery]
         default: auto
+      preview:
+        description: Only show which story it would pick (no video)
+        type: boolean
+        default: false
 permissions:
   contents: write
   issues: write
@@ -39,31 +43,41 @@ jobs:
       - uses: actions/setup-python@v6
         if: steps.today.outputs.done != 'true'
         with: {python-version: "3.12", cache: pip}
+      - name: Preview the story pick
+        if: inputs.preview
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PREVIEW: "true"
+          PICK: ${{ inputs.topic }}
+        run: |
+          pip install -q requests PyYAML numpy
+          if [ "$PICK" = auto ]; then topics="ai it sports adventure discovery"; else topics="$PICK"; fi
+          for t in $topics; do echo "=== $t"; TOPIC=$t python make_video.py || true; done
       - name: Install tools
-        if: steps.today.outputs.done != 'true'
+        if: steps.today.outputs.done != 'true' && !inputs.preview
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           pip install -q -r requirements.txt
       - uses: actions/cache@v4
-        if: steps.today.outputs.done != 'true'
+        if: steps.today.outputs.done != 'true' && !inputs.preview
         id: voice
         with: {path: models, key: kokoro-v1.0}
       - name: Download the free voice
-        if: steps.today.outputs.done != 'true' && steps.voice.outputs.cache-hit != 'true'
+        if: steps.today.outputs.done != 'true' && !inputs.preview && steps.voice.outputs.cache-hit != 'true'
         run: |
           mkdir -p models && cd models
           base=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1
           curl -fsSLO $base/kokoro-v1.0.onnx
           curl -fsSLO $base/voices-v1.0.bin
       - name: Make the video
-        if: steps.today.outputs.done != 'true'
+        if: steps.today.outputs.done != 'true' && !inputs.preview
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           TOPIC: ${{ inputs.topic != 'auto' && inputs.topic || '' }}
         run: python make_video.py
       - name: Save it and ask for your review
-        if: steps.today.outputs.done != 'true'
+        if: steps.today.outputs.done != 'true' && !inputs.preview
         run: |
           id=$(cat out/id.txt)
           gh release view videos >/dev/null 2>&1 || gh release create videos --prerelease --title "Video files" --notes "Storage for generated videos."

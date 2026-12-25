@@ -20,6 +20,7 @@ def email_html(v, repo, issue_md):
     a = lambda url, text: f'<a href="{e(url)}">{e(text)}</a>'
     return (f"<p><b>{e(v['title'])}</b> ({round(v['seconds'])} seconds)</p>"
             f"<p>1. {a(watch, 'Watch the video')}<br>2. {a(v['source_url'], 'Check the source article')}</p>"
+            f"<p><b>Trending:</b> {e(v.get('why') or 'no, picked as the best fit for the topic')}</p>"
             f"<p><b>Script</b><br>{'<br>'.join(e(s) for s in script)}</p>"
             f"<p>{a(confirm_link(repo, 'approve', v['id']), 'APPROVE')} (goes public on YouTube)<br>"
             f"{a(confirm_link(repo, 'reject', v['id']), 'REJECT')}</p>"
