@@ -31,12 +31,10 @@ topics:
     feeds:
       - https://feeds.bbci.co.uk/sport/rss.xml
       - https://www.espn.com/espn/rss/news
-      - https://www.theguardian.com/sport/rss
   adventure:
     label: "ADVENTURE"
     tags: [Adventure, Travel, Outdoors]
     feeds:
-      - https://www.theguardian.com/travel/rss
       - https://www.atlasobscura.com/feeds/latest
       - https://www.outsideonline.com/feed/
   discovery:
