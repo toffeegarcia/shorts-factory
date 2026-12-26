@@ -309,8 +309,9 @@ def render(scenes, visuals, label, final):
         sound = f"[1:a]{norm}[a]"
     ff(*inputs, "-filter_complex", f"[0:v]ass={work/'caps.ass'}:fontsdir={ROOT/'assets'}[v];{sound}",
        "-map", "[v]", "-map", "[a]", *ENC, "-preset", "medium", "-crf", 21, "-maxrate", "10M", "-bufsize", "20M",
-       # YouTube's recommended upload settings: closed half-second GOP, 2 B-frames, stereo 384k, no edit lists
-       "-g", FPS // 2, "-bf", 2, "-flags", "+cgop", "-c:a", "aac", "-b:a", "384k", "-ar", 48000, "-ac", 2,
+       # YouTube's recommended upload settings: closed half-second GOP, stereo 384k, no edit lists.
+       # No B-frames, because without an edit list they would start the picture later than the sound
+       "-g", FPS // 2, "-bf", 0, "-flags", "+cgop", "-c:a", "aac", "-b:a", "384k", "-ar", 48000, "-ac", 2,
        "-t", f"{frames_done / FPS:.3f}", "-use_editlist", 0, "-avoid_negative_ts", "make_zero", "-movflags", "+faststart", final)
     return total, used
 
