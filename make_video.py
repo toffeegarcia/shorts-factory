@@ -287,7 +287,7 @@ def render(scenes, visuals, label, final):
             used.append(shown)
             if shown["real"]:
                 sources.append(((frames_done - frames) / FPS, frames_done / FPS,
-                                ("File photo: " if shown["kind"] == "photo" else "Video: ") + shown["screen"]))
+                                ("Image: " if shown["kind"] == "photo" else "Video: ") + shown["screen"]))
         else:                                                  # repeat a stock shot rather than show a wrong one
             scene_video(*last, frames, clip)
         print(f"line {i + 1} shows:", f"{'REAL ' + shown['kind'] if shown['real'] else 'stock'} | {shown['about'][:110]}" if shown else "repeated stock or plain background")
