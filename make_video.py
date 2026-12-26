@@ -138,8 +138,9 @@ def write_script(story, source, label):
 - Use ONLY facts in the source. Do not add numbers, names or quotes. Write in your own words.
   Keep the source's caution: if it says "reportedly" or "may", so do you.
 - Say who reported it once. Spell out symbols and awkward abbreviations so it reads aloud well.
-- "subject": the one real person, place, animal, product, spacecraft or organization that line is about, by its full
-  name as a Wikipedia title (e.g. "Hubble Space Telescope"). Empty if the line has none.
+- "subject": the one real person, place, animal, product, spacecraft or organization that line is about, even if
+  the line only says "he" or "the star". Prefer a person over an award, league or organization. Use the full name as a
+  Wikipedia title (e.g. "Hubble Space Telescope"). Empty if the line has none.
 - "footage": 2-3 words to search generic stock video for the concrete thing in that line (e.g. "server room", "boxing
   gloves"). No people's names, brands or teams. Never "press conference", "crowd" or "news".
 - "footage_backup": a different, broader 2-word search that always fits the story's theme (e.g. "boxing ring").
@@ -253,6 +254,7 @@ Dialogue: 0,{ass_time(0)},{ass_time(total)},Tag,,0,0,0,,{ass_safe(label)}
 # ---------- 6. put it together ----------
 def render(scenes, visuals, label, final):
     import soundfile as sf
+    last = (None, "video")
     work = OUT / "work"; work.mkdir(parents=True, exist_ok=True)
     audio, timed, clips, used, sources, seen, frames_done, samples = [], [], [], [], [], set(), 0, 0
     for i, s in enumerate(scenes):
@@ -264,7 +266,10 @@ def render(scenes, visuals, label, final):
         frames = round(samples / sr * FPS) - frames_done       # counted from the start, so audio never drifts
         frames_done += frames
         clip, shown = work / f"clip{i}.mp4", None
-        for o in visuals[i]:
+        # If nothing fits this line, borrow neutral stock approved for another line. Never borrow real photos:
+        # they show a specific person or place, which would be wrong here.
+        spare = [o for v in visuals for o in v if not o["real"]]
+        for o in visuals[i] + spare:
             raw = work / f"raw{i}-{o['label']}.{'jpg' if o['kind'] == 'photo' else 'mp4'}"
             if o["credit"] + o["thumb"] in seen:
                 continue
@@ -277,16 +282,15 @@ def render(scenes, visuals, label, final):
             except (Exception, SystemExit) as e:
                 print(f"  could not use {o['label']}: {type(e).__name__} {str(e)[:150]}")
         if shown:
-            last = (raw, shown["kind"])
+            if not shown["real"]:
+                last = (raw, "video")
             used.append(shown)
             if shown["real"]:
                 sources.append(((frames_done - frames) / FPS, frames_done / FPS,
                                 ("File photo: " if shown["kind"] == "photo" else "Video: ") + shown["screen"]))
-        else:                                                  # stay on the previous shot rather than show a wrong one
-            scene_video(*(last if used else (None, "video")), frames, clip)
-            if sources and used[-1]["real"]:
-                sources.append(((frames_done - frames) / FPS, frames_done / FPS, sources[-1][2]))
-        print(f"line {i + 1} shows:", f"{'REAL ' + shown['kind'] if shown['real'] else 'stock'} | {shown['about'][:110]}" if shown else "previous shot")
+        else:                                                  # repeat a stock shot rather than show a wrong one
+            scene_video(*last, frames, clip)
+        print(f"line {i + 1} shows:", f"{'REAL ' + shown['kind'] if shown['real'] else 'stock'} | {shown['about'][:110]}" if shown else "repeated stock or plain background")
         clips.append(clip)
     total = samples / sr
     sf.write(work / "voice.wav", np.concatenate(audio), sr)

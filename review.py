@@ -36,7 +36,9 @@ def main():
         sys.exit("Not a review command.")
     path = ROOT / "videos" / f"{m[1]}.json"
     v = json.loads(path.read_text())
-    if v["status"] == "approved":
+    if v["status"] == "withdrawn":
+        reply = "This version was withdrawn because of wrong visuals. Please review the newer one."
+    elif v["status"] == "approved":
         reply = "This one was already approved."
     elif cmd[1].lower() == "approve":
         new_title = re.sub(r"[<>]", "", cmd[2]).strip()

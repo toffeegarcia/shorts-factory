@@ -22,6 +22,7 @@ def get(url, **kw):
 def commons(subject):
     """Freely licensed photos and videos whose file page names the subject."""
     out = []
+    subject = re.sub(r"\s*\(.*?\)", "", subject).replace('"', "")      # "Josh Allen (quarterback)" -> "Josh Allen"
     r = get("https://commons.wikimedia.org/w/api.php", params={
         "action": "query", "format": "json", "generator": "search", "gsrnamespace": 6, "gsrlimit": 40,
         "gsrsearch": f'"{subject}" filetype:bitmap|video', "prop": "imageinfo",
@@ -38,12 +39,15 @@ def commons(subject):
         if not video and (i["mime"] not in ("image/jpeg", "image/png") or i["width"] < 900 or i["height"] < 600):
             continue
         full = i["url"] if video or i["width"] <= 1920 else i["thumburl"].replace("/500px-", "/1920px-")
+        # Logos are trademarks whatever the file page says, and they make dull pictures
+        if re.search(r"\b(logo|wordmark|emblem|crest|seal|flag|icon|map|diagram|signature)\b", p["title"], re.I):
+            continue
         artist = text(m.get("Artist"), 60) or "unknown author"
         name = re.sub(r"^File:|\.\w+$", "", p["title"])
         out.append({"kind": "video" if video else "photo", "real": True, "thumb": i["thumburl"], "file": full,
                     "about": f"{name}. {text(m.get('ImageDescription'))} {text(m.get('DateTimeOriginal'), 30)}",
                     "screen": artist[:34], "credit": f"{name[:70]}, by {artist} ({lic}), {i['descriptionshorturl'] if 'descriptionshorturl' in i else i['descriptionurl']}"})
-    return out[:5]
+    return out[:6]
 
 def nasa(subject):
     out = []
@@ -71,7 +75,7 @@ def pexels(query):
                         "file": min(files, key=lambda f: abs(f["width"] - 1080))["link"],
                         "about": v["url"].rstrip("/").split("/")[-1].replace("-", " "),
                         "screen": "", "credit": v["user"]["name"]})
-    return out[:4]
+    return out[:6]
 
 def attempt(fn, arg):
     if not arg:
@@ -100,6 +104,8 @@ best first. List only options you would defend to a careful editor; an empty lis
   Judge who is shown by the description only, never by the face. If the description names someone else, reject it.
 - The era must match: no modern photo for a historical line, and no old photo that would mislead about a recent event.
 - Reject anything, REAL or STOCK, that prominently shows betting, alcohol, tobacco or other advertising.
+- A photo of one person never fits a line that is mainly about another person, even if both are in the story.
+- Reject logos, and STOCK showing an identifiable team, college, club or venue that is not in the story.
 - STOCK must match the subject: the right sport, the right kind of object or place. Mood shots only if clearly on theme.
 - Reject STOCK showing a real news event, politicians, officials, police, military, flags, protests, a different sport,
   or prominent logos of a company that is not in the story.
@@ -114,7 +120,7 @@ def find_visuals(scenes, story_title, use_nasa, ask):
         real = (attempt(nasa, s.get("subject")) if use_nasa else []) + attempt(commons, s.get("subject"))
         stock = attempt(pexels, s["footage"]) + attempt(pexels, s.get("footage_backup"))
         chosen, files = [], set()
-        for o in real[:7] + stock[:7]:
+        for o in real[:7] + stock[:9]:
             if o["thumb"] in files:
                 continue
             files.add(o["thumb"])
