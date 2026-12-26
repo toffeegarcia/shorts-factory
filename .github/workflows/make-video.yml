@@ -20,6 +20,10 @@ on:
         description: Only show which story it would pick (no video)
         type: boolean
         default: false
+      draft:
+        description: Test only (makes a video, but no review email)
+        type: boolean
+        default: false
 permissions:
   contents: write
   issues: write
@@ -50,7 +54,7 @@ jobs:
           PREVIEW: "true"
           PICK: ${{ inputs.topic }}
         run: |
-          pip install -q requests PyYAML numpy
+          pip install -q requests PyYAML numpy pillow
           if [ "$PICK" = auto ]; then topics="ai it sports adventure discovery"; else topics="$PICK"; fi
           for t in $topics; do echo "=== $t"; TOPIC=$t python make_video.py || true; done
       - name: Install tools
@@ -76,8 +80,11 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           TOPIC: ${{ inputs.topic != 'auto' && inputs.topic || '' }}
         run: python make_video.py
+      - uses: actions/upload-artifact@v4
+        if: inputs.draft
+        with: {name: draft, path: "out/*.*", retention-days: 3}
       - name: Save it and ask for your review
-        if: steps.today.outputs.done != 'true' && !inputs.preview
+        if: steps.today.outputs.done != 'true' && !inputs.preview && !inputs.draft
         run: |
           id=$(cat out/id.txt)
           gh release view videos >/dev/null 2>&1 || gh release create videos --prerelease --title "Video files" --notes "Storage for generated videos."
