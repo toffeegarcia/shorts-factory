@@ -298,15 +298,20 @@ def render(scenes, visuals, label, final):
     (work / "list.txt").write_text("".join(f"file '{c.resolve()}'\n" for c in clips))
     music = ROOT / "assets" / "music.mp3"                      # optional: add your own licensed track
     inputs = ["-f", "concat", "-safe", 0, "-i", work / "list.txt", "-i", work / "voice.wav"]
-    norm = "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000"
+    # A hiss far too quiet to hear: some phones and Bluetooth speakers go to sleep in perfectly silent pauses
+    norm = ("loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo[n];"
+            "anoisesrc=color=brown:amplitude=0.0015:sample_rate=48000,aformat=channel_layouts=stereo[hiss];"
+            "[n][hiss]amix=inputs=2:duration=first:normalize=0,apad")
     if music.exists():
         inputs += ["-stream_loop", -1, "-i", music]
         sound = f"[2:a]volume=0.10[m];[1:a][m]amix=inputs=2:duration=first:normalize=0,{norm}[a]"
     else:
         sound = f"[1:a]{norm}[a]"
     ff(*inputs, "-filter_complex", f"[0:v]ass={work/'caps.ass'}:fontsdir={ROOT/'assets'}[v];{sound}",
-       "-map", "[v]", "-map", "[a]", *ENC, "-preset", "medium", "-crf", 22, "-maxrate", "8M", "-bufsize", "16M",
-       "-c:a", "aac", "-b:a", "160k", "-t", f"{total:.3f}", "-movflags", "+faststart", final)
+       "-map", "[v]", "-map", "[a]", *ENC, "-preset", "medium", "-crf", 21, "-maxrate", "10M", "-bufsize", "20M",
+       # YouTube's recommended upload settings: closed half-second GOP, 2 B-frames, stereo 384k, no edit lists
+       "-g", FPS // 2, "-bf", 2, "-flags", "+cgop", "-c:a", "aac", "-b:a", "384k", "-ar", 48000, "-ac", 2,
+       "-t", f"{frames_done / FPS:.3f}", "-use_editlist", 0, "-avoid_negative_ts", "make_zero", "-movflags", "+faststart", final)
     return total, used
 
 
