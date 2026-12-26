@@ -284,6 +284,8 @@ def render(scenes, visuals, label, final):
                                 ("File photo: " if shown["kind"] == "photo" else "Video: ") + shown["screen"]))
         else:                                                  # stay on the previous shot rather than show a wrong one
             scene_video(*(last if used else (None, "video")), frames, clip)
+            if sources and used[-1]["real"]:
+                sources.append(((frames_done - frames) / FPS, frames_done / FPS, sources[-1][2]))
         print(f"line {i + 1} shows:", f"{'REAL ' + shown['kind'] if shown['real'] else 'stock'} | {shown['about'][:110]}" if shown else "previous shot")
         clips.append(clip)
     total = samples / sr

@@ -80,9 +80,12 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           TOPIC: ${{ inputs.topic != 'auto' && inputs.topic || '' }}
         run: python make_video.py
-      - uses: actions/upload-artifact@v4
+      - name: Save the test video
         if: inputs.draft
-        with: {name: draft, path: "out/*.*", retention-days: 3}
+        run: |
+          mv "out/$(cat out/id.txt).mp4" out/draft.mp4
+          gh release upload videos out/draft.mp4 --clobber
+          cat out/issue.md
       - name: Save it and ask for your review
         if: steps.today.outputs.done != 'true' && !inputs.preview && !inputs.draft
         run: |

@@ -98,7 +98,8 @@ RULES = """You choose visuals for a short news video. For each line, look at its
 best first. List only options you would defend to a careful editor; an empty list is fine.
 - Prefer REAL options when their description says they show the exact person, place, product or mission in the line.
   Judge who is shown by the description only, never by the face. If the description names someone else, reject it.
-- Reject an old photo if it would mislead about the event in the line.
+- The era must match: no modern photo for a historical line, and no old photo that would mislead about a recent event.
+- Reject anything, REAL or STOCK, that prominently shows betting, alcohol, tobacco or other advertising.
 - STOCK must match the subject: the right sport, the right kind of object or place. Mood shots only if clearly on theme.
 - Reject STOCK showing a real news event, politicians, officials, police, military, flags, protests, a different sport,
   or prominent logos of a company that is not in the story.
