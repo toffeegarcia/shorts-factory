@@ -251,6 +251,37 @@ Dialogue: 0,{ass_time(0)},{ass_time(total)},Tag,,0,0,0,,{ass_safe(label)}
     path.write_text(head + "\n".join(rows) + "\n", encoding="utf-8")
 
 
+# The sound is always made in its own ffmpeg run. In a shared run, a clip with different color settings makes ffmpeg
+# restart its filters, and loudnorm then loses the 3 seconds of voice it was holding.
+def make_sound(voice, total, path):
+    music = ROOT / "assets" / "music.mp3"                      # optional: add your own licensed track
+    inputs, first = ["-i", voice], "[0:a]"
+    if music.exists():
+        inputs += ["-stream_loop", -1, "-i", music]
+        first = "[1:a]volume=0.10[m];[0:a][m]amix=inputs=2:duration=first:normalize=0,"
+    # A hiss far too quiet to hear: some phones and Bluetooth speakers go to sleep in perfectly silent pauses
+    ff(*inputs, "-filter_complex", first + "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo[n];"
+       "anoisesrc=color=brown:amplitude=0.0015:sample_rate=48000,aformat=channel_layouts=stereo[hiss];"
+       "[n][hiss]amix=inputs=2:duration=first:normalize=0,apad[a]", "-map", "[a]", "-t", f"{total:.3f}",
+       "-c:a", "aac", "-b:a", "384k", "-ar", 48000, "-ac", 2, path)
+
+def join(picture, sound, total, final):
+    ff("-i", picture, "-i", sound, "-map", "0:v", "-map", "1:a", "-c", "copy", "-use_editlist", 0,
+       "-avoid_negative_ts", "make_zero", "-movflags", "+faststart", final)
+    check(final, total)
+
+def check(path, total):
+    """Stops the run if any sound or picture is missing, so a faulty video never reaches review."""
+    def count(kind):
+        r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", kind, "-count_packets", "-show_entries",
+                            "stream=nb_read_packets", "-of", "csv=p=0", str(path)], capture_output=True, text=True, check=True)
+        return int(r.stdout.strip().strip(","))
+    heard, seen = count("a:0") * 1024 / 48000, count("v:0") / FPS
+    print(f"check: {total:.2f}s expected, {heard:.2f}s of sound, {seen:.2f}s of picture")
+    if abs(heard - total) > 0.15 or abs(seen - total) > 0.15:
+        sys.exit("The finished video is missing sound or picture, so it was not sent for review.")
+
+
 # ---------- 6. put it together ----------
 def render(scenes, visuals, label, final):
     import soundfile as sf
@@ -296,23 +327,13 @@ def render(scenes, visuals, label, final):
     sf.write(work / "voice.wav", np.concatenate(audio), sr)
     captions(timed, label, total, work / "caps.ass", sources)
     (work / "list.txt").write_text("".join(f"file '{c.resolve()}'\n" for c in clips))
-    music = ROOT / "assets" / "music.mp3"                      # optional: add your own licensed track
-    inputs = ["-f", "concat", "-safe", 0, "-i", work / "list.txt", "-i", work / "voice.wav"]
-    # A hiss far too quiet to hear: some phones and Bluetooth speakers go to sleep in perfectly silent pauses
-    norm = ("loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo[n];"
-            "anoisesrc=color=brown:amplitude=0.0015:sample_rate=48000,aformat=channel_layouts=stereo[hiss];"
-            "[n][hiss]amix=inputs=2:duration=first:normalize=0,apad")
-    if music.exists():
-        inputs += ["-stream_loop", -1, "-i", music]
-        sound = f"[2:a]volume=0.10[m];[1:a][m]amix=inputs=2:duration=first:normalize=0,{norm}[a]"
-    else:
-        sound = f"[1:a]{norm}[a]"
-    ff(*inputs, "-filter_complex", f"[0:v]ass={work/'caps.ass'}:fontsdir={ROOT/'assets'}[v];{sound}",
-       "-map", "[v]", "-map", "[a]", *ENC, "-preset", "medium", "-crf", 21, "-maxrate", "10M", "-bufsize", "20M",
-       # YouTube's recommended upload settings: closed half-second GOP, stereo 384k, no edit lists.
-       # No B-frames, because without an edit list they would start the picture later than the sound
-       "-g", FPS // 2, "-bf", 0, "-flags", "+cgop", "-c:a", "aac", "-b:a", "384k", "-ar", 48000, "-ac", 2,
-       "-t", f"{frames_done / FPS:.3f}", "-use_editlist", 0, "-avoid_negative_ts", "make_zero", "-movflags", "+faststart", final)
+    picture, sound = work / "picture.mp4", work / "sound.m4a"
+    make_sound(work / "voice.wav", total, sound)
+    # YouTube's recommended upload settings: closed half-second GOP, no edit lists. No B-frames, because without
+    # an edit list they would start the picture later than the sound.
+    ff("-f", "concat", "-safe", 0, "-i", work / "list.txt", "-vf", f"ass={work/'caps.ass'}:fontsdir={ROOT/'assets'}", "-an",
+       *ENC, "-preset", "medium", "-crf", 21, "-maxrate", "10M", "-bufsize", "20M", "-g", FPS // 2, "-bf", 0, "-flags", "+cgop", picture)
+    join(picture, sound, total, final)
     return total, used
 
 

@@ -1,0 +1,29 @@
+name: Repair sound
+on: workflow_dispatch
+permissions:
+  contents: write
+  issues: read
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12", cache: pip}
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q -r requirements.txt
+      - name: Prove the cause
+        run: |
+          cd "$(mktemp -d)"
+          ffmpeg -y -v error -f lavfi -i testsrc2=s=540x960:r=30 -t 6 -c:v libx264 -pix_fmt yuv420p -color_range tv a.mp4
+          ffmpeg -y -v error -f lavfi -i testsrc=s=540x960:r=30 -t 6 -vf "scale=out_range=pc,format=yuvj420p,setsar=1" -c:v libx264 b.mp4
+          ffmpeg -y -v error -f lavfi -i "sine=440:r=24000" -t 18 v.wav; printf "file a.mp4\nfile b.mp4\nfile a.mp4\n" > l.txt
+          ffmpeg -y -v error -f concat -safe 0 -i l.txt -i v.wav -filter_complex "[0:v]eq=brightness=0[v];[1:a]loudnorm=I=-14,aresample=48000[a]" -map "[v]" -map "[a]" -c:a aac t.mp4
+          echo "PROOF old way, 18 s expected: $(ffprobe -v error -select_streams a -count_packets -show_entries stream=nb_read_packets -of csv=p=0 t.mp4 | tr -d , | awk '{print $1*1024/48000}')"
+      - uses: actions/cache@v4
+        with: {path: models, key: kokoro-v1.0}
+      - run: python repair.py 20261225-090802 20261226-095929 20261227-045559
