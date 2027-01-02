@@ -7,6 +7,7 @@
   "seconds": 51.7,
   "why": "",
   "visuals": "0 of 7 scenes use real footage or photos",
-  "status": "waiting",
-  "issue": 24
+  "status": "approved",
+  "issue": 24,
+  "approved_at": "2027-01-02T03:09:39.424440+00:00"
 }
