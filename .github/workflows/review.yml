@@ -7,6 +7,7 @@ on:
 permissions:
   contents: write
   issues: write
+  actions: write                 # to start a replacement after a rejection
 concurrency: review
 jobs:
   review:
@@ -36,6 +37,17 @@ jobs:
           git config user.name "video-bot" && git config user.email "video-bot@users.noreply.github.com"
           git add videos feed.xml
           git diff --cached --quiet || { git commit -qm "Review of issue $ISSUE"; git pull -q --rebase; git push -q; }
+          # After a rejection, make one replacement a day, unless you already started one yourself
+          if [ -f replace.txt ]; then
+            busy=$(gh run list --workflow make-video.yml --event workflow_dispatch --limit 5 --json status --jq '[.[]|select(.status!="completed")]|length' || echo 0)
+            if [ "$busy" != 0 ]; then
+              echo " Another video is already being made." >> reply.txt
+            elif gh workflow run make-video.yml --ref main -f topic="$(cat replace.txt)"; then
+              echo " A replacement on a different story is being made. Look for a new review email in about 30 minutes." >> reply.txt
+            else
+              echo " The replacement could not be started, so please run Make a video by hand." >> reply.txt
+            fi
+          fi
           while read -r n; do
             gh issue comment "$n" --body-file reply.txt && gh issue close "$n"
           done < close.txt

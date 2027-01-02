@@ -2,6 +2,7 @@
 import datetime as dt, email.utils, json, os, re, sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).parent
 
@@ -23,6 +24,14 @@ def write_feed(repo):
         ET.SubElement(it, "enclosure", url=url, type="video/mp4", length="0")
     ET.indent(rss)
     ET.ElementTree(rss).write(ROOT / "feed.xml", encoding="utf-8", xml_declaration=True)
+
+def replacement_topic(v, now):
+    """The topic to remake after a rejection, or None. Only for today's first video, and not late at night,
+    when a new video would count as tomorrow's."""
+    today = now.strftime("%Y%m%d")
+    made = [json.loads(p.read_text()) for p in (ROOT / "videos").glob(f"{today}-*.json")]
+    made = [x for x in made if x["status"] != "withdrawn"]
+    return v["topic"] if v["id"].startswith(today) and len(made) == 1 and now.hour < 22 else None
 
 def main():
     comment = os.environ["COMMENT"].strip()
@@ -47,8 +56,12 @@ def main():
         v.update(status="approved", approved_at=dt.datetime.now(dt.timezone.utc).isoformat())
         reply = f"Approved: **{v['title']}**. Zapier checks about every 15 minutes, then uploads it."
     else:
+        first_time = v["status"] == "waiting"
         v["status"] = "rejected"
         reply = "Rejected. It will not be uploaded."
+        topic = replacement_topic(v, dt.datetime.now(ZoneInfo("Asia/Manila"))) if first_time else None
+        if topic:
+            (ROOT / "replace.txt").write_text(topic)
     path.write_text(json.dumps(v, indent=2, ensure_ascii=False))
     write_feed(os.environ["GITHUB_REPOSITORY"])
     (ROOT / "reply.txt").write_text(reply)
